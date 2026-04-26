@@ -1,18 +1,17 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-# Author: MuyuCheney
-# Date: 2024-10-15
-
 import os
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from langserve import add_routes
+from typing import Any
+
 from pydantic import BaseModel
 from utils import create_workflow
 
 from dotenv import load_dotenv, find_dotenv
 
 load_dotenv(find_dotenv())
+
+CHAT_ROUTE = "/video_insight_chat"
 
 # 初始化图节点的工作流
 chain = create_workflow(os.getenv('OPENAI_API_KEY'),
@@ -25,13 +24,15 @@ class Input(BaseModel):
 
 
 class Output(BaseModel):
-    output: dict
+    input: str
+    generation: str
+    documents: list[Any]
 
 
 app = FastAPI(
-    title="BiliAgent Server",
+    title="视频情报台 API",
     version="1.0",
-    description="An API named bili_server designed specifically for real-time retrieval of live data from BiliBili."
+    description="用于 B 站内容检索、排行整理与中文分析输出的轻量接口服务。"
 )
 
 
@@ -44,7 +45,7 @@ async def redirect_root_to_docs():
 add_routes(
     app,
     chain.with_types(input_type=Input, output_type=Output),
-    path="/biliagent_chat",
+    path=CHAT_ROUTE,
 )
 
 if __name__ == "__main__":

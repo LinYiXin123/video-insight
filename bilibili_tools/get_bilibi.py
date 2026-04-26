@@ -41,7 +41,7 @@ def retry_request(retries=5, delay=1.0, backoff=1.5):
 async def get_video_detail_info(keyword: str, page: int):
     result = await search.search(keyword=keyword,
                                  page=page)
-    print(f"result: {json.dumps(result, indent=4)}")
+    print(f"keyword={keyword} page={page} search_results={len(result.get('result', []))}")
     return json.dumps(result)
 
 
@@ -107,7 +107,7 @@ async def process_search_results(results):
 
                 # 获取完整的单个视频信息内容
                 headers = ["类型", "作者", "分类", "视频链接", "标题", "描述", "播放量", "弹幕数", "收藏数", "标签",
-                           "发布日期", "评论"]
+                           "评论数", "评论", "发布日期"]
 
                 result_text = '\n'.join(f"{header}: {data}" for header, data in zip(headers, processed_data))
 
@@ -135,12 +135,6 @@ async def bilibili_detail_pipiline(keywords: List, page: int):
                 "keyword": keyword,
                 "real_data": real_data
             })
-        print(f"all_results: {json.dumps(all_results, indent=4, ensure_ascii=False)}")
+        print(f"keyword={keyword} aggregated_results={len(all_results)}")
         return all_results
 
-
-if __name__ == '__main__':
-    import asyncio
-    # asyncio.run(get_video_detail_info(keyword="ChatGLM3-6B模型的本地部署", page=1))
-    asyncio.run(bilibili_detail_pipiline(keywords=["我想学习大模型ChatGLM3-6b"],
-                                         page=1))

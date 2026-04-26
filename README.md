@@ -1,84 +1,66 @@
-# BiliAgent: BiliBili Hotspots & Public Opinion Real-Time Analysis Agent
+# 视频情报台
 
-![136439902d507ef41f9f746bddd47fc](https://muyu001.oss-cn-beijing.aliyuncs.com/img/20241018001.jpg)
+一个面向个人使用的 B 站内容分析工具。
 
-<p align="center">
-  <a href="README_zh.md"><strong>中文</strong></a> | 
-  <a href="docs/wechat.png"><strong>WeChat</strong></a>
-</p>
+它会根据你的问题检索相关视频信息，并输出中文整理结果，适合做：
 
-## Project Introduction
-BiliAgent is a complex AI Agent application built on large models. This tool receives user input on the web front-end, and the back-end calls the Bilibili API in real time. Based on the user's input, it queries real-time data, autonomously conducts data analysis, and generates precise responses or data analysis reports, which are then returned to the user through the front-end. For example, users can request:
-- I am learning about deploying the Chat GLM model. Please find the most positively reviewed relevant videos and return the links along with your recommendations.
-- I am preparing to release a video about Swarm technology. Please generate a trending title based on current popular video titles and descriptions to help me gain more attention.
+- 热点扫描
+- 播放量榜单整理
+- 选题方向研究
+- 标题灵感分析
+- 竞品内容观察
 
-<div align="center">
-<img src="https://muyu001.oss-cn-beijing.aliyuncs.com/img/image-20241018111329177.png" alt="image-20240713010710534" width="600"/>
-</div>
+## 当前版本特点
 
-## Core Technology
+- 全中文界面与输出
+- 默认使用本地 Ollama 模型
+- 轻量检索 + 单次生成，响应速度比原始多轮评估流程更快
+- 前端基于 Streamlit，适合本地直接运行
 
-**In terms of project architecture**, BiliAgent is an end-to-end service using a front-end/back-end separation architecture. The backend combines LangServe and FastAPI technologies, utilizing the LangServe's `add_routes` interface to encapsulate chains and RAG services from LangChain into REST APIs. It supports high-concurrency requests, streaming, and asynchronous operations. The frontend is built with Streamlit, focusing on simple user interaction rather than complex visual presentation. **In terms of technology application**, the core AI Agent framework is provided by LangGraph, and the basic model invocation is done through LangChain, supporting the most popular GPT series (international) and GLM4 models (domestic).
+## 运行方式
 
-- **Technology Stack**
-
-  - **AI Agent Framework**: LangGraph
-
-  - **Model Invocation**: Supports mainstream online & open-source models through LangChain
-
-  - **Frontend Technology**: Streamlit
-
-  - **Backend Technology**: LangServe + FastAPI
-
-  - **Embedded Models**: OpenAI Embedding, GLM Embedding
-
-  - **State Tracking**: LangSmith
-
-- **Business Logic Flowchart**
-<div align="center">
-<img src="https://muyu001.oss-cn-beijing.aliyuncs.com/img/20241016001.png" width="700"/>
-</div>
-
-- **Complete Project Architecture**
-<div align="center">
-<img src="https://muyu001.oss-cn-beijing.aliyuncs.com/img/20241016002.png" width="700"/>
-</div>
-
-- **Core Function Development Flowchart**
-<div align="center">
-  <img src="https://muyu001.oss-cn-beijing.aliyuncs.com/img/20241018007.png" width="700"/>
-</div>
-
-## Installation Guide
 ```bash
-# 克隆仓库
-git clone https://github.com/fufankeji/BiliAgent.git
-
 # 安装依赖
-cd BiliAgent
 pip install -r requirements.txt
 
-# 修改.env.bak文件 为 .env
+# 安装并准备本地模型
+ollama pull gemma3:4b
 
-# 在.env文件中填写OpenAI API Key
+# 配置环境变量
+复制 .env.bak 为 .env
 
-# 运行服务端
+# 在 .env 中填写：
+# LLM_PROVIDER='ollama'
+# OPENAI_BASE_URL='http://127.0.0.1:11434'
+# model='gemma3:4b'
+
+# 启动后端
 python app/server.py
 
-# 运行客户端
+# 启动前端
 streamlit run app/client.py
 ```
 
-## More Functionality Source Code
+## Windows 本地启动
 
-This version is the basic edition. For more refined implementations and details of BiliBili data & public opinion analysis, please join our technical exchange group. **<span style="color:red;">Scan to add our customer service agent Mudeng, and reply with “BiliAgent” for detailed inquiries 👇</span>**
+项目根目录已提供：
 
-<div align="center">
-<img src="https://muyu001.oss-cn-beijing.aliyuncs.com/img/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20241016153337.jpg" width="200"/>
-</div>
+- `Start-BiliAgent.ps1`
 
-## How to Contribute
+它会自动启动后端和前端，并打开本地页面。
 
-We welcome contributions via Pull Requests or Issues. All forms of contributions are greatly appreciated, including but not limited to new feature suggestions, code optimizations, and documentation improvements.
+## 默认地址
 
+- 前端：`http://localhost:8501`
+- 后端文档：`http://localhost:8000/docs`
 
+## 目录说明
+
+- `app/`：前端与服务入口
+- `bili_server/`：检索与生成逻辑
+- `bilibili_tools/`：B 站数据抓取与整理
+- `.streamlit/`：本地界面配置
+
+## 说明
+
+这是一个面向个人使用的本地分析工具版本。

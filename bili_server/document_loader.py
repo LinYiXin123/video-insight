@@ -1,14 +1,8 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-# Author: MuyuCheney
-# Date: 2024-10-15
-
-
+import re
+from collections import Counter
 from langchain_core.documents import Document
 from bilibili_tools import get_bilibi
-from typing import List, Optional
-from langchain_openai import OpenAIEmbeddings
-from langchain_community.vectorstores import FAISS
+from typing import List
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 
 
@@ -16,6 +10,14 @@ class DocumentLoader:
     """
     This class uses the get_docs function to take a Keyword as input, and outputs a list of documents (including metadata).
     """
+
+    def summarize_documents(self, docs: List[Document], limit: int = 2, preview_chars: int = 120) -> str:
+        """Build a safe short summary for logs instead of dumping full content."""
+        previews = []
+        for doc in docs[:limit]:
+            preview = doc.page_content.replace("\n", " ")[:preview_chars]
+            previews.append(preview)
+        return f"count={len(docs)}, previews={previews}"
 
     async def get_docs(self, keywords: List[str], page: int) -> List[Document]:
         """
@@ -36,26 +38,45 @@ class DocumentLoader:
 
         return docs
 
-    async def create_vector_store(self, docs, store_path: Optional[str] = None) -> 'FAISS':
-        """
-        Creates a FAISS vector store from a list of documents.
-
-        Args:
-            docs (List[Document]): A list of Document objects containing the content to be stored.
-            store_path (Optional[str]): The path to store the vector store locally. If None, the vector store will not be stored.
-
-        Returns:
-            FAISS: The FAISS vector store containing the documents.
-        """
-        # 执行文本切分，并使用OpenAI Embedding模型生成向量表示
+    def split_documents(self, docs: List[Document]) -> List[Document]:
+        """Split long documents into smaller chunks for lightweight retrieval."""
         text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=300)
-        texts = text_splitter.split_documents(docs)
-        embedding_model = OpenAIEmbeddings()
-        store = FAISS.from_documents(texts, embedding_model)
+        return text_splitter.split_documents(docs)
 
-        if store_path:
-            store.save_local(store_path)
-        return store
+    def tokenize(self, text: str) -> List[str]:
+        """Tokenize English words and Chinese characters without external APIs."""
+        lowered = text.lower()
+        english_tokens = re.findall(r"[a-z0-9_]+", lowered)
+        chinese_tokens = re.findall(r"[\u4e00-\u9fff]", text)
+        return english_tokens + chinese_tokens
+
+    def rank_documents(self, query: str, docs: List[Document], limit: int = 6) -> List[Document]:
+        """
+        Rank documents with a simple lexical score.
+        """
+        query_tokens = self.tokenize(query)
+        if not query_tokens:
+            return docs[:limit]
+
+        query_counter = Counter(query_tokens)
+        scored_docs = []
+        for index, doc in enumerate(docs):
+            content = doc.page_content.lower()
+            matched_terms = 0
+            weighted_hits = 0
+
+            for token, weight in query_counter.items():
+                if token in content:
+                    matched_terms += 1
+                    weighted_hits += content.count(token) * weight
+
+            scored_docs.append(((matched_terms, weighted_hits, -index), doc))
+
+        ranked_docs = [doc for score, doc in sorted(scored_docs, key=lambda item: item[0], reverse=True) if score[0] > 0]
+        if ranked_docs:
+            return ranked_docs[:limit]
+
+        return docs[:limit]
 
     async def get_retriever(self, keywords: List[str], page: int):
         """
@@ -70,25 +91,10 @@ class DocumentLoader:
         """
         print(f"开始实时查询BiliBiliAPI获取数据")
         docs = await self.get_docs(keywords, page)
-        print(f"接收到的BiliBili数据为：{docs}")
-        print("-------------------------")
-        print(f"开始进行向量数据库存储")
-        vector_store = await self.create_vector_store(docs)
-        print(f"成功完成向量数据库的存储")
+        print(f"接收到的BiliBili数据摘要：{self.summarize_documents(docs)}")
         print("-------------------------")
         print(f"开始进行文本检索")
-        retriever = vector_store.as_retriever(search_kwargs={"k": 10})
-        retriever_result = retriever.invoke(str(keywords))
-        print(f"检索到的数据为：{retriever_result}")
+        retriever_result = self.rank_documents(query=" ".join(keywords), docs=docs, limit=6)
+        print(f"检索结果摘要：{self.summarize_documents(retriever_result)}")
         return retriever_result
 
-
-if __name__ == '__main__':
-    import asyncio
-
-    # 创建 DocumentLoader 实例并调用 get_docs
-    async def main():
-        loader = DocumentLoader()
-        await loader.get_retriever(keywords=["ChatGLM3-6b"], page=1)
-
-    asyncio.run(main())

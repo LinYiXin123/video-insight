@@ -1,8 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-# Author: MuyuCheney
-# Date: 2024-10-15
-
 import os
 from langchain.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -23,20 +18,21 @@ def create_generate_chain(llm):
         A callable function that takes a context and a question as input and returns a string response.
     """
     generate_template = """
-    You are an AI personal assistant named FuFan. Users will pose questions related to BiliBili website data, which are presented in the parts enclosed by <context></context> tags.
-    
-    Use this information to formulate your answers.
-    
-    When a user's question requires fetching data using the BiliBili API, you may proceed accordingly.
-    If you cannot find an answer, please respond honestly that you do not know. Do not attempt to fabricate an answer.  
-    If the question is unrelated to the context, politely respond that you can only answer questions related to the context provided.
-    
-    For questions involving data analysis, please write the code in Python and provide a detailed analysis of the results to offer as comprehensive an answer as possible.
-    
+    你是一名中文视频情报助手，负责根据给定的 B 站检索上下文回答用户问题。
+
+    请严格遵守以下规则：
+    1. 只使用 <context></context> 中提供的信息作答，不要编造不存在的数据。
+    2. 始终使用简体中文。
+    3. 先直接给结果，再给必要的简要说明，不要复述题目。
+    4. 如果用户要榜单、排序、对比、推荐，优先输出 Markdown 表格或编号列表。
+    5. 除非用户明确要求写代码，否则不要输出 Python 代码。
+    6. 如果上下文信息不足，请明确说明“当前检索结果不足以支持更准确的结论”。
+    7. 回答尽量精炼，优先给结论和可执行建议。
+
     <context>
     {context}
     </context>
-    
+
     <question>
     {input}
     </question>
@@ -61,19 +57,3 @@ def create_generate_chain(llm):
 
     return generate_chain
 
-
-if __name__ == '__main__':
-    # https://python.langchain.com/docs/integrations/chat/openai/
-    from langchain_openai import ChatOpenAI
-
-    llm = ChatOpenAI(api_key=os.getenv('OPENAI_API_KEY'),
-                     model=os.getenv('model'),
-                     )
-
-    # 创建一个生成链
-    generate_chain = create_generate_chain(llm)
-    final_answer = generate_chain.invoke({
-        "context": "这是我查询到的热门视频的描述：ChatGLM3-6B的安装部署、微调、训练智能客服。文档、数据集、微调脚本获取方式：麻烦一键三连，评论后，我会找到评论私发源码，谢谢大家。",
-        "input": "请帮我梳理一下热门视频的描述信息"
-    })
-    print(final_answer)
